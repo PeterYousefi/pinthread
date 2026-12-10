@@ -231,7 +231,7 @@ export function MatchSheet({
                             <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted">
                               {item.brand || item.category}
                             </p>
-                            <h3 className="line-clamp-1 text-[15px] font-semibold text-ink">
+                            <h3 className="line-clamp-2 text-[14.5px] font-semibold leading-snug text-ink">
                               {item.title}
                             </h3>
                           </div>
