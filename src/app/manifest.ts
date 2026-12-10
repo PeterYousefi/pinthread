@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Tap anything in an outfit photo, match visually with pgvector, and buy live.",
     start_url: "/",
     display: "standalone",
-    background_color: "#FAF8F4",
-    theme_color: "#E53E1A",
+    background_color: "#FAF9F6",
+    theme_color: "#C83E2B",
     icons: [
       {
         src: "/icon.svg",

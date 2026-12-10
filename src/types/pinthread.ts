@@ -49,10 +49,9 @@ export interface ListingRecord {
 }
 
 export function formatCAD(priceCents: number): string {
-  return new Intl.NumberFormat("en-CA", {
-    style: "currency",
-    currency: "CAD",
-    minimumFractionDigits: 0,
+  const formatted = new Intl.NumberFormat("en-CA", {
+    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(priceCents / 100);
+  return `CA$${formatted}`;
 }
