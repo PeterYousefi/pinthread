@@ -5,6 +5,7 @@ import { Plus } from "lucide-react";
 
 interface HeaderProps {
   activeCount: number;
+  reservedCount: number;
   soldCount: number;
   realtimeConnected: boolean;
   onOpenUpload: () => void;
@@ -12,6 +13,7 @@ interface HeaderProps {
 
 export function Header({
   activeCount,
+  reservedCount,
   soldCount,
   realtimeConnected,
   onOpenUpload,
@@ -45,6 +47,7 @@ export function Header({
             <span aria-hidden="true">/</span>
             <span className="font-mono text-ink">
               {activeCount} ACTIVE
+              {reservedCount > 0 ? ` · ${reservedCount} RESERVED` : ""}
               {soldCount > 0 ? ` · ${soldCount} SOLD` : ""}
             </span>
           </div>

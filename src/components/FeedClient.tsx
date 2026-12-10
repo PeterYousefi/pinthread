@@ -25,8 +25,13 @@ type FeedFilter = "all" | "curated" | "community";
 type DesktopViewMode = "editorial" | "grid";
 
 export function FeedClient({ initialPosts, initialListings }: FeedClientProps) {
-  const { ensureSession } = useAuth();
-  const [posts, setPosts] = useState<PostWithPins[]>(initialPosts);
+  const { ensureSession, ready: authReady, accessToken } = useAuth();
+  const [posts, setPosts] = useState<PostWithPins[]>(() =>
+    [...initialPosts].sort((a, b) => {
+      if (a.is_seeded !== b.is_seeded) return a.is_seeded ? -1 : 1;
+      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    })
+  );
   const [listingsById, setListingsById] = useState<Record<string, ListingRecord>>(() => {
     const map: Record<string, ListingRecord> = {};
     for (const item of initialListings) {
@@ -108,66 +113,123 @@ export function FeedClient({ initialPosts, initialListings }: FeedClientProps) {
     }
   }, []);
 
-  // Subscribe to Supabase Realtime updates on public.listings
+  // Subscribe to Supabase Realtime updates on public.listings once auth settles
   useEffect(() => {
+    if (!authReady) return;
     const supabase = getSupabaseBrowserClient();
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let activeChannel: ReturnType<typeof supabase.channel> | null = null;
 
-    const channel = supabase
-      .channel("pinthread-listings-live")
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "listings",
-        },
-        (payload: { new: Record<string, unknown> }) => {
-          const updated = payload.new as unknown as ListingRecord;
-          if (!updated?.id) return;
+    if (accessToken) {
+      supabase.realtime.setAuth(accessToken);
+    }
 
-          setListingsById((prev) => {
-            const prior = prev[updated.id];
-            const flippedToSold =
-              prior?.status !== "sold" && updated.status === "sold";
+    const subscribeChannel = () => {
+      if (cancelled) return;
+      if (activeChannel) {
+        supabase.removeChannel(activeChannel);
+        activeChannel = null;
+      }
 
-            if (flippedToSold) {
-              setRecentlySoldIds((s) => {
-                const next = new Set(s);
-                next.add(updated.id);
-                return next;
-              });
-              setLiveToast(
-                `SOLD LIVE · ${updated.title.toUpperCase()} (${formatCAD(updated.price_cents)})`
-              );
-              setTimeout(() => {
-                setLiveToast((current) =>
-                  current?.includes(updated.title.toUpperCase()) ? null : current
-                );
-              }, 5500);
-            }
+      const channelName = `pinthread-listings-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+      const channel = supabase
+        .channel(channelName)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "listings",
+          },
+          (payload: { new: Record<string, unknown> }) => {
+            const raw = payload.new as unknown as ListingRecord;
+            if (!raw?.id) return;
 
-            return {
-              ...prev,
-              [updated.id]: {
-                ...(prior ?? {}),
-                ...updated,
-              },
+            const isExpiredHold =
+              raw.status === "reserved" &&
+              raw.reserved_until &&
+              new Date(raw.reserved_until).getTime() < Date.now();
+            const updated: ListingRecord = {
+              ...raw,
+              status: isExpiredHold ? "active" : raw.status,
             };
-          });
-        }
-      )
-      .subscribe((status: string) => {
-        setRealtimeConnected(status === "SUBSCRIBED");
-      });
+
+            setListingsById((prev) => {
+              const prior = prev[updated.id];
+              const flippedToSold =
+                prior?.status !== "sold" && updated.status === "sold";
+
+              if (flippedToSold) {
+                setRecentlySoldIds((s) => {
+                  const next = new Set(s);
+                  next.add(updated.id);
+                  return next;
+                });
+                setLiveToast(
+                  `SOLD LIVE · ${updated.title.toUpperCase()} (${formatCAD(updated.price_cents)})`
+                );
+                setTimeout(() => {
+                  setLiveToast((current) =>
+                    current?.includes(updated.title.toUpperCase()) ? null : current
+                  );
+                }, 5500);
+              }
+
+              return {
+                ...prev,
+                [updated.id]: {
+                  ...(prior ?? {}),
+                  ...updated,
+                },
+              };
+            });
+          }
+        )
+        .subscribe((status: string) => {
+          if (cancelled) return;
+          if (status === "SUBSCRIBED") {
+            setRealtimeConnected(true);
+          } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
+            setRealtimeConnected(false);
+            if (!retryTimer) {
+              retryTimer = setTimeout(() => {
+                retryTimer = null;
+                subscribeChannel();
+              }, 2000);
+            }
+          }
+        });
+
+      activeChannel = channel;
+    };
+
+    subscribeChannel();
 
     return () => {
-      supabase.removeChannel(channel);
+      cancelled = true;
+      if (retryTimer) clearTimeout(retryTimer);
+      if (activeChannel) supabase.removeChannel(activeChannel);
     };
-  }, []);
+  }, [authReady, accessToken]);
 
-  const listingValues = useMemo(() => Object.values(listingsById), [listingsById]);
+  const listingValues = useMemo(() => {
+    const nowMs = Date.now();
+    return Object.values(listingsById).map((l) => {
+      const isExpiredHold =
+        l.status === "reserved" &&
+        l.reserved_until &&
+        new Date(l.reserved_until).getTime() < nowMs;
+      return isExpiredHold ? { ...l, status: "active" as const } : l;
+    });
+  }, [listingsById]);
+
   const activeCount = useMemo(
     () => listingValues.filter((l) => l.status === "active").length,
+    [listingValues]
+  );
+  const reservedCount = useMemo(
+    () => listingValues.filter((l) => l.status === "reserved").length,
     [listingValues]
   );
   const soldCount = useMemo(
@@ -235,8 +297,13 @@ export function FeedClient({ initialPosts, initialListings }: FeedClientProps) {
 
   const handlePostCreated = useCallback(
     (newPost: PostWithPins) => {
-      setPosts((prev) => [newPost, ...prev]);
-      setFilter("all");
+      setPosts((prev) =>
+        [...prev, newPost].sort((a, b) => {
+          if (a.is_seeded !== b.is_seeded) return a.is_seeded ? -1 : 1;
+          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+        })
+      );
+      setFilter("community");
       if (newPost.pins.length > 0) {
         const first = newPost.pins[0];
         ensurePinMatches(first.id);
@@ -253,6 +320,7 @@ export function FeedClient({ initialPosts, initialListings }: FeedClientProps) {
     <div className="min-h-dvh bg-canvas">
       <Header
         activeCount={activeCount}
+        reservedCount={reservedCount}
         soldCount={soldCount}
         realtimeConnected={realtimeConnected}
         onOpenUpload={() => setUploadOpen(true)}
@@ -334,10 +402,21 @@ export function FeedClient({ initialPosts, initialListings }: FeedClientProps) {
             })}
           </div>
 
-          {/* Right side: Mobile live count + Desktop Editorial/Grid toggle */}
+          {/* Right side: Mobile live status + counts & Desktop Editorial/Grid toggle */}
           <div className="flex items-center gap-4">
-            <span className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted md:hidden">
-              {activeCount} ACTIVE{soldCount > 0 ? ` · ${soldCount} SOLD` : ""}
+            <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted md:hidden">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  realtimeConnected ? "bg-accent" : "bg-ink/30"
+                }`}
+              />
+              <span>{realtimeConnected ? "LIVE" : "SYNCING"}</span>
+              <span aria-hidden="true">/</span>
+              <span className="text-ink">
+                {activeCount} ACTIVE
+                {reservedCount > 0 ? ` · ${reservedCount} RESERVED` : ""}
+                {soldCount > 0 ? ` · ${soldCount} SOLD` : ""}
+              </span>
             </span>
 
             <div className="hidden items-center gap-1 border border-line bg-surface p-0.5 md:flex">
@@ -434,6 +513,7 @@ export function FeedClient({ initialPosts, initialListings }: FeedClientProps) {
       <Footer
         totalListings={listingValues.length}
         activeCount={activeCount}
+        reservedCount={reservedCount}
         soldCount={soldCount}
       />
 
