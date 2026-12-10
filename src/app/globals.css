@@ -98,8 +98,7 @@
 }
 
 .animate-match-fade {
-  opacity: 0;
-  animation: match-fade-up 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: match-fade-up 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .animate-sold-flash {

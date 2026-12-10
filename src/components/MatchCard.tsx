@@ -46,9 +46,9 @@ export function MatchCard({
 
   return (
     <div
-      style={{ animationDelay: `${Math.min(index, 5) * 55}ms` }}
-      className={`animate-match-fade rounded-none border bg-surface transition-colors ${
-        justSold ? "animate-sold-flash border-accent" : "border-line"
+      style={justSold ? undefined : { animationDelay: `${Math.min(index, 5) * 55}ms` }}
+      className={`rounded-none border bg-surface transition-colors ${
+        justSold ? "animate-sold-flash border-accent" : "animate-match-fade border-line"
       }`}
     >
       <div className={`flex gap-4 ${compact ? "p-3" : "p-4"}`}>
