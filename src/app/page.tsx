@@ -37,6 +37,7 @@ async function loadInitialFeed(): Promise<{
         )
       `
       )
+      .order("is_seeded", { ascending: false })
       .order("created_at", { ascending: false }),
     supabase
       .from("listings")
