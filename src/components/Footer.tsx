@@ -10,18 +10,31 @@ interface FooterProps {
 
 export function Footer({ totalListings, activeCount, soldCount }: FooterProps) {
   return (
-    <footer className="mx-auto mt-8 max-w-[520px] border-t border-line px-4 py-8 text-center">
-      <p className="font-display text-2xl text-ink">
-        Pinthread <span className="italic text-accent">· Tap it. Buy it.</span>
-      </p>
-      <p className="mt-1.5 text-xs text-muted">
-        {totalListings} curated pieces ({activeCount} available · {soldCount} sold live) ·
-        Stripe Test Mode CAD · Demo card{" "}
-        <span className="font-mono text-ink">4242 4242 4242 4242</span>
-      </p>
-      <p className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-muted/80">
-        Next.js · Supabase RLS + Realtime + pgvector · Gemini 3.8 Flash · Stripe
-      </p>
+    <footer className="border-t border-line bg-canvas">
+      <div className="mx-auto flex max-w-[1440px] flex-col items-start justify-between gap-4 px-4 py-10 md:flex-row md:items-center md:px-8">
+        <div>
+          <div className="flex items-baseline gap-3">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.24em] text-ink">
+              PINTHREAD
+            </span>
+            <span className="font-display text-xl italic text-ink">
+              Tap it. Buy it.
+            </span>
+          </div>
+          <p className="mt-1.5 text-[11px] uppercase tracking-[0.16em] text-muted">
+            {totalListings} ARCHIVE PIECES · {activeCount} AVAILABLE · {soldCount} SOLD LIVE
+          </p>
+        </div>
+
+        <div className="flex flex-col items-start gap-1 text-left md:items-end md:text-right">
+          <p className="font-mono text-[11px] text-ink">
+            DEMO CARD: 4242 4242 4242 4242 · STRIPE TEST MODE (CAD)
+          </p>
+          <p className="text-[10px] uppercase tracking-[0.18em] text-muted">
+            Next.js · Supabase RLS + Realtime + pgvector · Gemini 3.8 Flash · Stripe
+          </p>
+        </div>
+      </div>
     </footer>
   );
 }
