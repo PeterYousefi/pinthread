@@ -15,6 +15,52 @@ export function PostCard({ post, selectedPinId, onSelectPin }: PostCardProps) {
 
   const activePinInPost = post.pins.find((p) => p.id === selectedPinId) ?? null;
 
+  // Gently separate overlapping pins so touch targets & floating tags never collide
+  const layoutPins = React.useMemo(() => {
+    const pts = post.pins.map((pin) => ({
+      pin,
+      dx: pin.x,
+      dy: pin.y,
+      alignRight: pin.x > 0.6,
+    }));
+
+    for (let iter = 0; iter < 4; iter++) {
+      for (let i = 0; i < pts.length; i++) {
+        for (let j = i + 1; j < pts.length; j++) {
+          const rx = pts[j].dx - pts[i].dx;
+          const ry = pts[j].dy - pts[i].dy;
+          const dist = Math.hypot(rx, ry);
+          const minDist = 0.095;
+          if (dist < minDist) {
+            const angle = dist > 0.001 ? Math.atan2(ry, rx) : (i % 2 === 0 ? 0.6 : -0.6);
+            const push = (minDist - dist) / 2;
+            pts[i].dx = Math.max(0.08, Math.min(0.92, pts[i].dx - Math.cos(angle) * push));
+            pts[i].dy = Math.max(0.08, Math.min(0.92, pts[i].dy - Math.sin(angle) * push));
+            pts[j].dx = Math.max(0.08, Math.min(0.92, pts[j].dx + Math.cos(angle) * push));
+            pts[j].dy = Math.max(0.08, Math.min(0.92, pts[j].dy + Math.sin(angle) * push));
+          }
+        }
+      }
+    }
+
+    // Flip label side when two pins share nearly the same vertical band
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        if (Math.abs(pts[i].dy - pts[j].dy) < 0.085 && pts[i].alignRight === pts[j].alignRight) {
+          if (pts[i].dx <= pts[j].dx) {
+            pts[i].alignRight = true;
+            pts[j].alignRight = false;
+          } else {
+            pts[j].alignRight = true;
+            pts[i].alignRight = false;
+          }
+        }
+      }
+    }
+
+    return pts;
+  }, [post.pins]);
+
   return (
     <article className="border-b border-line bg-surface sm:my-5 sm:overflow-hidden sm:rounded-2xl sm:border sm:shadow-[0_1px_2px_rgba(17,17,16,0.04)]">
       {/* Top editorial attribution bar */}
@@ -81,17 +127,16 @@ export function PostCard({ post, selectedPinId, onSelectPin }: PostCardProps) {
         )}
 
         {/* Interactive Pulsing Pins */}
-        {post.pins.map((pin) => {
+        {layoutPins.map(({ pin, dx, dy, alignRight }) => {
           const isSelected = pin.id === selectedPinId;
-          const alignRight = pin.x > 0.62;
           return (
             <button
               key={pin.id}
               type="button"
               onClick={() => onSelectPin(pin, post)}
               style={{
-                left: `${pin.x * 100}%`,
-                top: `${pin.y * 100}%`,
+                left: `${dx * 100}%`,
+                top: `${dy * 100}%`,
               }}
               aria-label={`Shop ${pin.label}`}
               className="group absolute -translate-x-1/2 -translate-y-1/2 p-3 focus:outline-none"
