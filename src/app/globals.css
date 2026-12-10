@@ -9,9 +9,9 @@
   --color-accent: #E53E1A;
   --color-accent-dark: #C43111;
   --color-accent-soft: #FDF0EC;
-  --font-display: var(--font-instrument-serif), Georgia, serif;
-  --font-sans: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -19,7 +19,7 @@
   body {
     background-color: #FAF8F4;
     color: #111110;
-    font-family: var(--font-dm-sans), system-ui, -apple-system, sans-serif;
+    font-family: "DM Sans", system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     overscroll-behavior-y: none;
   }
