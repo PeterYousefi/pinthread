@@ -9,7 +9,7 @@ export function getStripeClient(): Stripe {
     throw new Error("Missing STRIPE_SECRET_KEY");
   }
   stripeSingleton = new Stripe(key, {
-    apiVersion: "2025-02-24.acacia",
+    apiVersion: "2025-04-30.basil",
   });
   return stripeSingleton;
 }
