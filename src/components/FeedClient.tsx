@@ -5,6 +5,7 @@ import { CheckCircle2, XCircle, Sparkles, Zap, X } from "lucide-react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useAuth } from "@/components/AuthProvider";
 import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
 import { PostCard } from "@/components/PostCard";
 import { MatchSheet } from "@/components/MatchSheet";
 import { UploadSheet } from "@/components/UploadSheet";
@@ -315,6 +316,12 @@ export function FeedClient({ initialPosts, initialListings }: FeedClientProps) {
           </div>
         )}
       </main>
+
+      <Footer
+        totalListings={listingValues.length}
+        activeCount={activeCount}
+        soldCount={soldCount}
+      />
 
       {/* Bottom Sheet: Visual Matches & Checkout */}
       <MatchSheet
