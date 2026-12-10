@@ -151,12 +151,14 @@ export function MatchCard({
           <div className="space-y-2">
             {/* Demo card strip right above Buy */}
             <div className="flex items-center justify-between gap-2 border border-line bg-surface px-2.5 py-1.5">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="shrink-0 rounded-none bg-ink px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.18em] text-white">
+              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+                <span className="shrink-0 rounded-none bg-ink px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white">
                   DEMO
                 </span>
-                <span className="truncate font-mono text-[11px] text-ink">
-                  DEMO CARD: {DEMO_CARD}
+                <span className="whitespace-nowrap font-mono text-[10px] tracking-tight text-ink sm:text-[11px] sm:tracking-normal">
+                  <span className="hidden sm:inline">DEMO CARD: </span>
+                  <span className="sm:hidden">CARD: </span>
+                  {DEMO_CARD}
                 </span>
               </div>
               <button
@@ -168,12 +170,12 @@ export function MatchCard({
                 {copied ? (
                   <>
                     <Check className="h-3 w-3 text-accent" />
-                    <span className="text-accent">Copied</span>
+                    <span className="hidden text-accent sm:inline">Copied</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3 w-3" />
-                    <span>Copy</span>
+                    <span className="hidden sm:inline">Copy</span>
                   </>
                 )}
               </button>
