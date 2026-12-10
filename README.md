@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 ### Stack
-- **Frontend & API:** Next.js 15 (App Router, TypeScript), Tailwind CSS v4, editorial palette (`#FAF8F4` alabaster, `#111110` ink, `#E53E1A` vermilion accent, `Instrument Serif` display font)
+- **Frontend & API:** Next.js 15 (App Router, TypeScript), Tailwind CSS v4, Shopify Stiletto–inspired luxury editorial system (`#FAF9F6` warm alabaster, `#FFFFFF` crisp white, `#111111` ink, `#C83E2B` terracotta vermilion accent, `Cormorant Garamond` display serif + `Inter` + `JetBrains Mono`, `rounded-none` hairline geometry, 12-col desktop split-screen spreads + 55% mobile bottom sheet)
 - **Database, Auth, Storage, Vector Search & Realtime:** Supabase (Postgres 17, Anonymous Auth, `pinthread-media` Storage bucket, `pgvector` HNSW 768-dim cosine index, Realtime on `public.listings`)
 - **Payments & Webhooks:** Stripe Hosted Checkout (Test Mode, **CAD**) + signature-verified **Supabase Edge Function** (`supabase/functions/stripe-webhook`)
 - **Vision & Multimodal Embeddings:** Google Gemini **`gemini-3.8-flash`** (garment detection + bounding boxes) & **`gemini-embedding-2`** (768-dim multimodal crop + text embeddings)
