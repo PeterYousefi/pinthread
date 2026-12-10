@@ -148,55 +148,54 @@ export function MatchCard({
             </span>
           </div>
         ) : (
-          <div className="space-y-2">
-            {/* Demo card strip right above Buy */}
-            <div className="flex items-center justify-between gap-2 border border-line bg-surface px-2.5 py-1.5">
-              <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
-                <span className="shrink-0 rounded-none bg-ink px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.16em] text-white">
+          <div className="flex items-stretch gap-2">
+            {/* Sharp Stiletto BUY button */}
+            <button
+              type="button"
+              onClick={() => onBuy(item)}
+              disabled={anyBuying}
+              className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-none bg-ink px-4 py-2.5 text-xs font-medium uppercase tracking-[0.16em] text-white transition-colors hover:bg-accent disabled:opacity-55 sm:px-5"
+            >
+              {isBuying ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>HOLDING…</span>
+                </>
+              ) : (
+                <span>BUY</span>
+              )}
+            </button>
+
+            {/* Demo test card + copy button right beside Buy */}
+            <div className="flex min-w-0 flex-1 items-center justify-between gap-1.5 border border-line bg-surface px-2.5 py-2">
+              <div className="flex min-w-0 items-center gap-1.5">
+                <span className="shrink-0 rounded-none bg-ink px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-white">
                   DEMO
                 </span>
-                <span className="whitespace-nowrap font-mono text-[10px] tracking-tight text-ink sm:text-[11px] sm:tracking-normal">
-                  <span className="hidden sm:inline">DEMO CARD: </span>
-                  <span className="sm:hidden">CARD: </span>
+                <span className="truncate font-mono text-[10.5px] tracking-tight text-ink sm:text-[11px]">
                   {DEMO_CARD}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={handleCopy}
-                title="Copy Stripe test card"
-                className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
+                title="Copy demo card 4242 4242 4242 4242"
+                aria-label="Copy demo card number"
+                className="inline-flex shrink-0 items-center gap-1 border border-line bg-canvas px-2 py-1 text-[10px] font-medium uppercase tracking-[0.12em] text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white"
               >
                 {copied ? (
                   <>
                     <Check className="h-3 w-3 text-accent" />
-                    <span className="hidden text-accent sm:inline">Copied</span>
+                    <span className="hidden sm:inline">COPIED</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3 w-3" />
-                    <span className="hidden sm:inline">Copy</span>
+                    <span className="hidden sm:inline">COPY</span>
                   </>
                 )}
               </button>
             </div>
-
-            {/* Sharp Stiletto BUY button */}
-            <button
-              type="button"
-              onClick={() => onBuy(item)}
-              disabled={anyBuying}
-              className="flex w-full items-center justify-center gap-2 rounded-none bg-ink py-3 text-xs font-medium uppercase tracking-[0.16em] text-white transition-colors hover:bg-accent disabled:opacity-55"
-            >
-              {isBuying ? (
-                <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  <span>RESERVING PIECE…</span>
-                </>
-              ) : (
-                <span>BUY — {formatCAD(item.price_cents)}</span>
-              )}
-            </button>
           </div>
         )}
       </div>
