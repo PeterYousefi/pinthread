@@ -1,20 +1,14 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import {
-  X,
-  Sparkles,
-  Check,
-  Copy,
-  ShoppingBag,
-  Clock,
-  Loader2,
-  AlertCircle,
-} from "lucide-react";
-import { formatCAD, type ListingRecord, type PinRecord } from "@/types/pinthread";
+import React, { useEffect, useMemo } from "react";
+import { X, AlertCircle } from "lucide-react";
+import { MatchCard } from "@/components/MatchCard";
+import type { ListingRecord, PinRecord } from "@/types/pinthread";
 
 interface MatchSheetProps {
   pin: PinRecord | null;
+  matches: ListingRecord[];
+  loading: boolean;
   liveListingsById: Record<string, ListingRecord>;
   recentlySoldIds: Set<string>;
   buyingListingId: string | null;
@@ -23,10 +17,10 @@ interface MatchSheetProps {
   onBuy: (listing: ListingRecord) => void;
 }
 
-const DEMO_CARD = "4242 4242 4242 4242";
-
 export function MatchSheet({
   pin,
+  matches,
+  loading,
   liveListingsById,
   recentlySoldIds,
   buyingListingId,
@@ -34,40 +28,6 @@ export function MatchSheet({
   onClose,
   onBuy,
 }: MatchSheetProps) {
-  const [matches, setMatches] = useState<ListingRecord[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [fetchError, setFetchError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!pin) return;
-    let cancelled = false;
-    setLoading(true);
-    setFetchError(null);
-
-    fetch(`/api/pins/${pin.id}/matches`)
-      .then(async (res) => {
-        const json = await res.json();
-        if (!res.ok) throw new Error(json.error || "Failed loading visual matches");
-        if (!cancelled) {
-          setMatches(json.matches ?? []);
-        }
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setFetchError(err instanceof Error ? err.message : "Failed loading matches");
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [pin]);
-
-  // Close on Escape
   useEffect(() => {
     if (!pin) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -77,48 +37,40 @@ export function MatchSheet({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [pin, onClose]);
 
-  if (!pin) return null;
+  const mergedMatches = useMemo(() => {
+    return matches.map((match) => {
+      const live = liveListingsById[match.id];
+      return live ? { ...match, ...live, similarity: match.similarity } : match;
+    });
+  }, [matches, liveListingsById]);
 
-  const handleCopyCard = async () => {
-    try {
-      await navigator.clipboard.writeText(DEMO_CARD.replace(/\s+/g, ""));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
-    } catch {
-      // clipboard blocked in non-HTTPS contexts
-    }
-  };
+  if (!pin) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/25 backdrop-blur-[2px] md:items-stretch md:justify-end"
       onClick={onClose}
       role="dialog"
       aria-modal="true"
-      aria-label={`Matches for ${pin.label}`}
+      aria-label={`Shop ${pin.label}`}
     >
+      {/*
+        MOBILE (< 768px): Bottom 55% slide-up sheet (`h-[55dvh]`, `rounded-none`, 1px top border) so outfit photo stays visible above
+        DESKTOP (>= 768px): Sleek right-hand slide-over Quick-Shop Drawer (`w-full max-w-[480px] h-dvh`, `rounded-none`, 1px left border)
+      */}
       <div
-        className="animate-sheet-up flex max-h-[84dvh] w-full max-w-[540px] flex-col rounded-t-[26px] bg-canvas shadow-2xl"
+        className="animate-sheet-up md:animate-drawer-in flex h-[55dvh] w-full flex-col rounded-none border-t border-ink bg-canvas md:h-dvh md:max-w-[480px] md:border-l md:border-t-0"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Drag handle */}
-        <div className="flex justify-center pt-3 pb-1">
-          <div className="h-1 w-10 rounded-full bg-ink/20" />
-        </div>
-
-        {/* Sheet header */}
-        <div className="flex items-start justify-between border-b border-line px-5 pb-3.5 pt-1">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-accent">
-                {pin.category}
-              </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted">
-                <Sparkles className="h-3 w-3 text-accent" />
-                pgvector 768d visual match
-              </span>
+        {/* Sheet / Drawer Header */}
+        <div className="flex items-start justify-between border-b border-line bg-surface px-5 py-4">
+          <div className="min-w-0 pr-3">
+            <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.18em]">
+              <span className="text-accent">{pin.category}</span>
+              <span aria-hidden="true" className="text-ink/25">/</span>
+              <span className="text-muted">PGVECTOR 768D MATCH</span>
             </div>
-            <h2 className="mt-1 font-display text-[26px] leading-tight text-ink">
+            <h2 className="mt-1 truncate font-display text-[26px] leading-none text-ink">
               {pin.label}
             </h2>
           </div>
@@ -126,209 +78,65 @@ export function MatchSheet({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close matches sheet"
-            className="rounded-full border border-line bg-surface p-2 text-ink transition hover:bg-ink hover:text-canvas"
+            aria-label="Close quick-shop drawer"
+            className="shrink-0 rounded-none border border-line bg-canvas p-2 text-ink transition-colors hover:border-ink hover:bg-ink hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Checkout error banner if any */}
+        {/* Checkout error banner */}
         {checkoutError && (
-          <div className="mx-5 mt-3 flex items-center gap-2 rounded-xl border border-accent/30 bg-accent-soft px-3.5 py-2.5 text-xs font-medium text-accent-dark">
+          <div className="mx-5 mt-3 flex items-center gap-2 rounded-none border border-accent bg-accent-soft px-3.5 py-2.5 text-xs text-accent">
             <AlertCircle className="h-4 w-4 shrink-0" />
             <span>{checkoutError}</span>
           </div>
         )}
 
-        {/* Matches scroll area */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          {loading && (
+        {/* Matches Scroll Area */}
+        <div
+          key={pin.id}
+          className="flex-1 overflow-y-auto px-4 py-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))] md:px-5"
+        >
+          {loading && mergedMatches.length === 0 && (
             <div className="space-y-3">
               {[0, 1, 2].map((i) => (
                 <div
                   key={i}
-                  className="flex animate-pulse gap-3.5 rounded-2xl border border-line bg-surface p-3"
+                  className="flex animate-pulse gap-3.5 border border-line bg-surface p-3.5"
                 >
-                  <div className="h-24 w-24 shrink-0 rounded-xl bg-[#EAE4DA]" />
+                  <div className="h-24 w-20 shrink-0 bg-[#ECEAE4]" />
                   <div className="flex-1 space-y-2 py-1">
-                    <div className="h-3 w-24 rounded bg-[#EAE4DA]" />
-                    <div className="h-4 w-44 rounded bg-[#EAE4DA]" />
-                    <div className="h-3 w-32 rounded bg-[#EAE4DA]" />
-                    <div className="h-8 w-full rounded-lg bg-[#EAE4DA]" />
+                    <div className="h-2.5 w-20 bg-[#ECEAE4]" />
+                    <div className="h-4 w-40 bg-[#ECEAE4]" />
+                    <div className="h-3 w-28 bg-[#ECEAE4]" />
+                    <div className="h-8 w-full bg-[#ECEAE4]" />
                   </div>
                 </div>
               ))}
             </div>
           )}
 
-          {fetchError && !loading && (
-            <div className="rounded-2xl border border-accent/30 bg-accent-soft p-4 text-sm text-accent-dark">
-              {fetchError}
+          {!loading && mergedMatches.length === 0 && (
+            <div className="border border-line bg-surface p-8 text-center text-xs uppercase tracking-[0.16em] text-muted">
+              No matching pieces found yet.
             </div>
           )}
 
-          {!loading && !fetchError && matches.length === 0 && (
-            <div className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-muted">
-              No matching listings found yet.
-            </div>
-          )}
-
-          {!loading && !fetchError && matches.length > 0 && (
+          {mergedMatches.length > 0 && (
             <div className="space-y-3.5">
-              {matches.map((match, idx) => {
-                // Merge live Realtime listing state over match payload!
-                const live = liveListingsById[match.id];
-                const item: ListingRecord = live
-                  ? { ...match, ...live, similarity: match.similarity }
-                  : match;
-
-                const isSold = item.status === "sold";
-                const isReserved = item.status === "reserved";
-                const isBuying = buyingListingId === item.id;
-                const justSold = recentlySoldIds.has(item.id);
-                const similarityPct =
-                  typeof item.similarity === "number"
-                    ? Math.round(Math.min(0.99, Math.max(0.1, item.similarity)) * 100)
-                    : null;
-
-                return (
-                  <div
-                    key={item.id}
-                    className={`rounded-2xl border bg-surface p-3.5 transition ${
-                      justSold ? "animate-sold-flash border-accent" : "border-line"
-                    } ${isSold ? "opacity-80" : ""}`}
-                  >
-                    <div className="flex gap-3.5">
-                      {/* Thumbnail with SOLD overlay */}
-                      <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#ECE7DE]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.image_url}
-                          alt={item.title}
-                          className={`h-full w-full object-cover ${
-                            isSold ? "grayscale-[75%]" : ""
-                          }`}
-                        />
-                        {isSold && (
-                          <div className="absolute inset-0 flex items-center justify-center bg-ink/55">
-                            <span className="-rotate-12 rounded border border-white/80 bg-accent px-2 py-0.5 font-mono text-[11px] font-bold tracking-widest text-white shadow">
-                              SOLD
-                            </span>
-                          </div>
-                        )}
-                        {!isSold && idx === 0 && (
-                          <span className="absolute left-1.5 top-1.5 rounded-full bg-ink/85 px-2 py-0.5 text-[9.5px] font-semibold uppercase tracking-wide text-white">
-                            Top Match
-                          </span>
-                        )}
-                      </div>
-
-                      {/* Details */}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="truncate text-[11px] font-semibold uppercase tracking-wider text-muted">
-                              {item.brand || item.category}
-                            </p>
-                            <h3 className="line-clamp-2 text-[14.5px] font-semibold leading-snug text-ink">
-                              {item.title}
-                            </h3>
-                          </div>
-                          <p className="shrink-0 font-mono text-[15px] font-semibold text-ink">
-                            {formatCAD(item.price_cents)}
-                            <span className="ml-0.5 text-[10px] font-normal text-muted">
-                              CAD
-                            </span>
-                          </p>
-                        </div>
-
-                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
-                          <span className="rounded bg-canvas px-1.5 py-0.5 font-medium text-ink">
-                            Size {item.size}
-                          </span>
-                          <span>·</span>
-                          <span>{item.condition}</span>
-                          {similarityPct !== null && (
-                            <>
-                              <span>·</span>
-                              <span className="font-mono font-semibold text-accent">
-                                {similarityPct}% match
-                              </span>
-                            </>
-                          )}
-                        </div>
-
-                        <p className="mt-1.5 line-clamp-2 text-[12px] leading-relaxed text-muted">
-                          {item.description}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Action row: Buy button + Demo test card right beside it */}
-                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line/80 pt-3">
-                      {isSold ? (
-                        <div className="flex w-full items-center justify-between">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-ink px-3 py-1.5 font-mono text-xs font-bold tracking-wider text-white">
-                            SOLD LIVE
-                          </span>
-                          <span className="text-[11px] text-muted">
-                            Verified via Stripe webhook
-                          </span>
-                        </div>
-                      ) : isReserved ? (
-                        <div className="flex w-full items-center justify-between">
-                          <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-900">
-                            <Clock className="h-3.5 w-3.5" />
-                            Held in checkout
-                          </span>
-                          <span className="text-[11px] text-muted">
-                            Releases automatically if unpaid
-                          </span>
-                        </div>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onBuy(item)}
-                            disabled={buyingListingId !== null}
-                            className="inline-flex items-center justify-center gap-1.5 rounded-full bg-accent px-5 py-2 text-xs font-semibold tracking-wide text-white shadow-sm transition hover:bg-accent-dark active:scale-95 disabled:opacity-60"
-                          >
-                            {isBuying ? (
-                              <>
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                                <span>Reserving…</span>
-                              </>
-                            ) : (
-                              <>
-                                <ShoppingBag className="h-3.5 w-3.5" />
-                                <span>Buy · {formatCAD(item.price_cents)}</span>
-                              </>
-                            )}
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={handleCopyCard}
-                            title="Copy Stripe test card number"
-                            className="inline-flex items-center gap-1.5 rounded-full border border-line bg-canvas px-2.5 py-1.5 font-mono text-[11px] text-ink transition hover:border-ink/40"
-                          >
-                            <span className="rounded bg-ink px-1.5 py-0.5 font-sans text-[9.5px] font-semibold uppercase tracking-wider text-canvas">
-                              Demo
-                            </span>
-                            <span>{DEMO_CARD}</span>
-                            {copied ? (
-                              <Check className="h-3 w-3 text-emerald-600" />
-                            ) : (
-                              <Copy className="h-3 w-3 text-muted" />
-                            )}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+              {mergedMatches.map((item, idx) => (
+                <MatchCard
+                  key={item.id}
+                  item={item}
+                  index={idx}
+                  compact
+                  justSold={recentlySoldIds.has(item.id)}
+                  isBuying={buyingListingId === item.id}
+                  anyBuying={buyingListingId !== null}
+                  onBuy={onBuy}
+                />
+              ))}
             </div>
           )}
         </div>
