@@ -68,7 +68,7 @@ export function MatchSheet({
             <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.18em]">
               <span className="text-accent">{pin.category}</span>
               <span aria-hidden="true" className="text-ink/25">/</span>
-              <span className="text-muted">PGVECTOR 768D MATCH</span>
+              <span className="text-muted">Similar pieces</span>
             </div>
             <h2 className="mt-1 truncate font-display text-[26px] leading-none text-ink">
               {pin.label}

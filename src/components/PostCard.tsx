@@ -241,7 +241,8 @@ export function PostCard({
 
       {/* Minimal corner editorial index tag */}
       <div className="pointer-events-none absolute bottom-3 left-3 rounded-none bg-ink/80 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.18em] text-white backdrop-blur-xs">
-        {lookLabel} · {post.pins.length} HOTSPOTS
+        {lookLabel} · {post.pins.length}{" "}
+        {post.pins.length === 1 ? "HOTSPOT" : "HOTSPOTS"}
       </div>
     </div>
   );
@@ -382,7 +383,7 @@ export function PostCard({
           <div className="flex items-center justify-between py-4">
             <div>
               <p className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted">
-                HOTSPOT {formatIndex(activePinIndex)} · PGVECTOR 768D MATCHES
+                HOTSPOT {formatIndex(activePinIndex)} · Similar pieces
               </p>
               <h3 className="mt-0.5 font-display text-[22px] leading-tight text-ink">
                 {activePin.label}
