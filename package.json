@@ -7,8 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "seed": "npx tsx scripts/seed.ts",
-    "reset-demo": "npx tsx scripts/reset-demo.ts"
+    "seed": "DOTENV_CONFIG_PATH=.env.local tsx -r dotenv/config scripts/seed.ts",
+    "reset-demo": "DOTENV_CONFIG_PATH=.env.local tsx -r dotenv/config scripts/reset-demo.ts",
+    "test:security": "DOTENV_CONFIG_PATH=.env.local tsx -r dotenv/config scripts/verify-security-and-flow.ts",
+    "test:e2e": "DOTENV_CONFIG_PATH=.env.local tsx -r dotenv/config scripts/test-live-e2e.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.6.1",
