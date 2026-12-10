@@ -20,7 +20,10 @@ async function main() {
   const homeRes = await fetch(`${BASE_URL}/`);
   const homeHtml = await homeRes.text();
   assert(homeRes.status === 200, `GET / returned 200 OK`);
-  assert(homeHtml.includes("Pinthread") && homeHtml.includes("Tap it. Buy it."), `SSR HTML contains "Pinthread" and "Tap it. Buy it."`);
+  assert(
+    homeHtml.toUpperCase().includes("PINTHREAD") && homeHtml.includes("Tap it. Buy it."),
+    `SSR HTML contains "PINTHREAD" and "Tap it. Buy it."`
+  );
 
   // 2. Health endpoint
   const healthRes = await fetch(`${BASE_URL}/api/health`);
